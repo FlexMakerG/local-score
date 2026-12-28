@@ -9,8 +9,7 @@
 <meta name="author" content="Flex MakerG">
 <meta name="description" content="Local Score by Flex MakerG — Offline-first live Cricket & Football scorer, 3D coin toss, ICC NRR points table, PNG broadcast cards, and live viewer sharing.">
 
-<!-- ============ ব্রাউজার, PWA ও অ্যাপ লোগো (logo.png ফাইল পাশে রাখো) ============ -->
-<link rel="manifest" href="manifest.json">
+<!-- ============ ব্রাউজার ও অ্যাপ লোগো (logo.png ফাইল পাশে রাখো) ============ -->
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 
@@ -315,7 +314,7 @@ function defaultState(){
 }
 
 let state = loadState();
-let view = 'home';
+let view = 'home'; // home | setup | toss | live | saved | credits | settings | viewer
 let activeSport = 'cricket';
 let activeMatchId = null;
 let liveTab = 'score';
@@ -2359,12 +2358,6 @@ document.addEventListener('visibilitychange', () => {
     if (m && m.sport === 'football' && $('#fbClock')) $('#fbClock').textContent = fmtClock(getFbClockMs(m));
   }
 });
-
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
 
 if (!parseDeepLink(location.href)) render();
 })();
