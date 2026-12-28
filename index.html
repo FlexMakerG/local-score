@@ -9,7 +9,8 @@
 <meta name="author" content="Flex MakerG">
 <meta name="description" content="Local Score by Flex MakerG — Offline-first live Cricket & Football scorer, 3D coin toss, ICC NRR points table, PNG broadcast cards, and live viewer sharing.">
 
-<!-- ============ ব্রাউজার ও অ্যাপ লোগো (logo.png ফাইল পাশে রাখো) ============ -->
+<!-- ============ ব্রাউজার, PWA ও অ্যাপ লোগো (logo.png ফাইল পাশে রাখো) ============ -->
+<link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 
@@ -61,11 +62,11 @@ a{color:var(--accent);text-decoration:none}
 /* Layout */
 .wrap{max-width:1180px;margin:0 auto;padding:14px 14px calc(102px + var(--safe-b))}
 .grid2{display:grid;grid-template-columns:1fr;gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){.grid3{grid-template-columns:1fr}}
 @media(min-width:860px){
   .grid2{grid-template-columns:1.18fr .82fr;align-items:start}
   .grid-even{grid-template-columns:1fr 1fr}
-  .grid3{grid-template-columns:repeat(4,1fr)}
 }
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
 .card + .card{margin-top:12px}
@@ -265,53 +266,39 @@ tr:last-child td{border-bottom:none}
  *  1) APP_CONFIG — নাম, লোগো ও ক্রেডিট সরাসরি এখান থেকেই বদলাও
  * ===================================================================== */
 const APP_CONFIG = {
-  name: 'Local Score',                        // অ্যাপের নাম (চাইলে 'লোকাল স্কোর'ও লিখতে পারো)
-  tagline: 'Live Cricket & Football Scorer',  // নামের নিচের ছোট লাইন
-  initials: 'LS',                             // লোগো লোড না হলে যে ২ অক্ষর দেখাবে
-  version: '2.1.0',
+  name: 'Local Score',
+  tagline: 'Live Cricket & Football Scorer',
+  initials: 'LS',
+  version: '2.1.1',
 
-  // লোগো অ্যাড করার ২টি উপায় (যেকোনো একটি ব্যবহার করো):
-  // উপায় ১: index.html-এর পাশে 'logo.png' আপলোড করো (নিচের লাইনে ফাইল পাথ বসানো আছে)
   logoPath: 'logo.png',
-  // উপায় ২: সরাসরি কোডের ভেতর Base64 ছবি পেস্ট করতে চাইলে নিচের ''-এর ভেতর 'data:image/png;base64,...' বসাও
-  // (logoBase64 ফাঁকা না থাকলে এটিই logoPath-এর আগে দেখাবে)
   logoBase64: '',
 
-  // তোমার ক্রেডিট তথ্য:
   credit: 'Flex MakerG',
   creditLabel: 'Made by Flex MakerG',
-  creditUrl: 'https://github.com/FlexMakerG', // না চাইলে '' করে দাও
-  contactEmail: ''                            // সাপোর্ট ইমেইল (ঐচ্ছিক, যেমন 'you@gmail.com')
+  creditUrl: 'https://github.com/FlexMakerG',
+  contactEmail: ''
 };
 
 /* =====================================================================
- *  2) AD_CONFIG — অ্যাড রেভিনিউ সেটিংস সরাসরি কোডের ভেতরেই
- * =====================================================================
- *  mode অপশনগুলো:
- *   'sponsor' -> লোকাল দোকান/টুর্নামেন্ট স্পন্সর ব্যানার (কোনো অ্যাপ্রুভাল ছাড়াই চালু)
- *   'adsense' -> Google AdSense ওয়েব অ্যাড (<head>-এর AdSense স্ক্রিপ্টটাও আনকমেন্ট করো)
- *   'native'  -> Samsung Galaxy Store / Android AdMob ব্রিজ (window.AndroidAds)
- *   'off'     -> সম্পূর্ণ অ্যাড-ফ্রি
- */
+ *  2) AD_CONFIG — অ্যাড রেভিনিউ সেটিংস (শুধু কোড থেকেই নিয়ন্ত্রিত)
+ * ===================================================================== */
 const AD_CONFIG = {
   enabled: true,
-  mode: 'sponsor',
-  showInlineHomeAd: true,         // হোম পেজে স্পোর্টস কার্ডের নিচে বাড়তি অ্যাড স্লট
-  showPlaceholderIfNotReady: true,// অ্যাডসেন্স আইডি না বসালে প্রিভিউ বক্স দেখাবে
+  mode: 'sponsor', // 'sponsor' | 'adsense' | 'native' | 'off'
+  showInlineHomeAd: true,
+  showPlaceholderIfNotReady: true,
 
-  // Google AdSense (ওয়েব অ্যাপ্রুভাল পাওয়ার পর এই আইডিগুলো বসাও):
-  adsenseClient: '',              // যেমন: 'ca-pub-1234567890123456'
-  adsenseBannerSlot: '',          // নিচের ব্যানার অ্যাড Slot ID (যেমন: '1122334455')
-  adsenseHomeSlot: '',            // হোম পেজের ইনলাইন অ্যাড Slot ID
+  adsenseClient: '',
+  adsenseBannerSlot: '',
+  adsenseHomeSlot: '',
 
-  // Native Android / Samsung Galaxy Store AdMob (Capacitor/WebView-তে):
-  interstitialCooldownSec: 120,   // ম্যাচ শেষে বা কার্ড খোলার সময় পরপর অ্যাড না আসার গ্যাপ
+  interstitialCooldownSec: 120,
 
-  // লোকাল স্পন্সর ব্যানার (mode: 'sponsor' হলে দেখাবে):
   sponsorName: 'Your Sponsor Here',
   sponsorTag: 'Promote your shop or tournament on Local Score',
-  sponsorUrl: '',                 // যেমন: 'https://instagram.com/yourshop'
-  sponsorLogoPath: ''             // চাইলে 'sponsor.png' ফাইল পাশে রেখে এখানে লেখো
+  sponsorUrl: '',
+  sponsorLogoPath: ''
 };
 
 const STORE_KEY = 'localscore_v1';
@@ -319,7 +306,6 @@ const LEGACY_STORE_KEYS = ['matchpulse_pro_v1'];
 const MAX_UNDO = 100;
 const PALETTE = ['#ef4444','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#f97316','#06b6d4','#84cc16'];
 
-/* ==================== DEFAULT STATE ==================== */
 function defaultState(){
   return {
     settings: { theme: 'dark', sound: true, haptic: true, firebaseUrl: '' },
@@ -329,7 +315,7 @@ function defaultState(){
 }
 
 let state = loadState();
-let view = 'home'; // home | setup | toss | live | saved | credits | ads | settings | viewer
+let view = 'home';
 let activeSport = 'cricket';
 let activeMatchId = null;
 let liveTab = 'score';
@@ -495,7 +481,7 @@ function compressImage(file, maxDim=160, cb){
   r.readAsDataURL(file);
 }
 
-/* ==================== AD ENGINE (WEB ADSENSE + NATIVE ADMOB + SPONSOR) ==================== */
+/* ==================== AD ENGINE ==================== */
 const Ads = {
   isAdSenseReady(slot){
     return /^ca-pub-\d{8,}$/.test((AD_CONFIG.adsenseClient || '').trim()) && /^\d{6,}$/.test((slot || '').trim());
@@ -511,9 +497,7 @@ const Ads = {
     ins.setAttribute('data-ad-format', format);
     ins.setAttribute('data-full-width-responsive', 'true');
     container.appendChild(ins);
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {}
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
   },
   tryShowInterstitial(reason){
     if (!AD_CONFIG.enabled || AD_CONFIG.mode !== 'native') return false;
@@ -522,12 +506,6 @@ const Ads = {
     if (window.AndroidAds && typeof window.AndroidAds.showInterstitial === 'function') {
       lastInterstitialTs = now;
       try { window.AndroidAds.showInterstitial(reason || 'break'); return true; } catch {}
-    }
-    return false;
-  },
-  showRewarded(onReward){
-    if (AD_CONFIG.mode === 'native' && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
-      try { window.AndroidAds.showRewarded(onReward); return true; } catch {}
     }
     return false;
   }
@@ -539,43 +517,36 @@ function renderAdDock(){
   if (AD_CONFIG.mode === 'native') {
     if (window.AndroidAds && typeof window.AndroidAds.showBanner === 'function') {
       try { window.AndroidAds.showBanner(); } catch {}
-      dock.classList.add('hidden'); return;
     }
-    if (!AD_CONFIG.showPlaceholderIfNotReady) { dock.classList.add('hidden'); return; }
-    dock.classList.remove('hidden');
-    inner.innerHTML = `<div class="row" style="width:100%;justify-content:space-between"><span class="ad-badge">ADMOB</span><span class="muted">Native AdMob banner active after APK wrapper</span><button class="btn btn-sm btn-ghost" id="adInfoBtn">Setup</button></div>`;
-    $('#adInfoBtn').onclick = () => go('ads');
-    return;
+    dock.classList.add('hidden'); return;
   }
-  dock.classList.remove('hidden');
   if (AD_CONFIG.mode === 'adsense') {
     if (Ads.isAdSenseReady(AD_CONFIG.adsenseBannerSlot)) {
+      dock.classList.remove('hidden');
       Ads.mountAdSense(inner, AD_CONFIG.adsenseBannerSlot, 'horizontal');
-    } else if (AD_CONFIG.showPlaceholderIfNotReady) {
-      inner.innerHTML = `<div class="row" style="width:100%;justify-content:space-between"><span class="ad-badge">ADSENSE</span><span class="muted">Add Publisher ID &amp; Slot in AD_CONFIG</span><button class="btn btn-sm btn-ghost" id="adInfoBtn">Info</button></div>`;
-      $('#adInfoBtn').onclick = () => go('ads');
     } else {
       dock.classList.add('hidden');
     }
     return;
   }
-  // Sponsor mode (default)
   const spUrl = safeHttpUrl(AD_CONFIG.sponsorUrl);
+  const hasSponsorContent = !!(AD_CONFIG.sponsorName || AD_CONFIG.sponsorLogoPath || spUrl);
+  if (!hasSponsorContent) { dock.classList.add('hidden'); return; }
+  dock.classList.remove('hidden');
   inner.innerHTML = `
-    <div class="row" id="spClick" style="min-width:0;cursor:${spUrl?'pointer':'default'}">
+    <div class="row" id="spClick" style="min-width:0;width:100%;cursor:${spUrl?'pointer':'default'}">
       ${AD_CONFIG.sponsorLogoPath ? `<img class="ad-logo" id="spImg" alt="">` : `<span class="ad-badge">SPONSOR</span>`}
-      <div style="min-width:0">
-        <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(AD_CONFIG.sponsorName || 'Sponsor Slot')}</div>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(AD_CONFIG.sponsorName)}</div>
         <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(AD_CONFIG.sponsorTag || '')}</div>
       </div>
-    </div>
-    <button class="btn btn-sm btn-ghost" id="adDockBtn">${spUrl?'Visit':'Ads'}</button>`;
+      ${spUrl ? `<span class="btn btn-sm btn-ghost">Visit</span>` : ''}
+    </div>`;
   if (AD_CONFIG.sponsorLogoPath && $('#spImg')) {
     $('#spImg').src = AD_CONFIG.sponsorLogoPath;
     $('#spImg').onerror = () => { $('#spImg').style.display = 'none'; };
   }
   if (spUrl) $('#spClick').onclick = () => window.open(spUrl, '_blank', 'noopener');
-  $('#adDockBtn').onclick = () => { if (spUrl) window.open(spUrl, '_blank', 'noopener'); else go('ads'); };
 }
 
 function mountHomeInlineAd(el){
@@ -588,7 +559,7 @@ function mountHomeInlineAd(el){
     return;
   }
   if (!AD_CONFIG.showPlaceholderIfNotReady) { el.classList.add('hidden'); return; }
-  el.innerHTML = `<span class="ad-badge">AD SPACE</span><span class="muted">${AD_CONFIG.mode==='adsense'?'AdSense Home Slot ready (set adsenseHomeSlot in AD_CONFIG)':'Sponsor / Ad Revenue Slot — edit AD_CONFIG inside index.html'}</span>`;
+  el.innerHTML = `<span class="ad-badge">AD SPACE</span><span class="muted">Configure via AD_CONFIG in index.html</span>`;
 }
 
 /* ==================== MODAL SYSTEM ==================== */
@@ -633,6 +604,7 @@ function stopTimers(){
 }
 function go(next, opts={}){
   stopTimers();
+  if (next === 'ads') next = 'home';
   view = next;
   if (opts.sport) activeSport = opts.sport;
   if (opts.matchId !== undefined) activeMatchId = opts.matchId;
@@ -657,7 +629,6 @@ function render(){
   else if (view === 'live') renderLive(app);
   else if (view === 'saved') renderSaved(app);
   else if (view === 'credits') renderCredits(app);
-  else if (view === 'ads') renderAds(app);
   else if (view === 'settings') renderSettings(app);
   else if (view === 'viewer') renderViewer(app);
 }
@@ -692,7 +663,6 @@ function renderHome(el){
     <div class="grid3">
       <button class="quick-tile" id="qWatch"><span class="qi">📺</span><b>Watch Live</b><span>Open shared link / room</span></button>
       <button class="quick-tile" id="qSaved"><span class="qi">📂</span><b>Saved Matches</b><span>${state.matches.length} total · ${activeCount} live</span></button>
-      <button class="quick-tile" id="qAds"><span class="qi">💰</span><b>Ads &amp; Revenue</b><span>AdSense / AdMob / Sponsor</span></button>
       <button class="quick-tile" id="qCred"><span class="qi">✨</span><b>About &amp; Credits</b><span>${esc(APP_CONFIG.creditLabel)}</span></button>
     </div>
 
@@ -722,7 +692,6 @@ function renderHome(el){
   $('#pickFootball').onclick = () => startSetup('football');
   $('#qWatch').onclick = openWatchModal;
   $('#qSaved').onclick = () => go('saved');
-  $('#qAds').onclick = () => go('ads');
   $('#qCred').onclick = () => go('credits');
   $('#qSet').onclick = () => go('settings');
   $('#homeCreditLink').onclick = () => go('credits');
@@ -2148,21 +2117,16 @@ function renderBroadcastCanvas(cvs, m, kind){
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   const acc = m.sport==='cricket' ? '#fbbf24' : '#10b981';
 
-  // Top Header with hardcoded logo
   ctx.fillStyle = 'rgba(255,255,255,0.06)'; roundRect(ctx,50,48,W-100,118,24); ctx.fill();
-  let textStartX = 86;
+  let textStartX = 166;
   if (appLogoImg && appLogoImg.complete && appLogoImg.naturalWidth > 0) {
-    ctx.save();
-    roundRect(ctx, 74, 70, 74, 74, 16);
-    ctx.clip();
+    ctx.save(); roundRect(ctx, 74, 70, 74, 74, 16); ctx.clip();
     try { ctx.drawImage(appLogoImg, 74, 70, 74, 74); } catch {}
     ctx.restore();
-    textStartX = 166;
   } else {
     ctx.fillStyle = '#0ea5e9'; roundRect(ctx, 74, 70, 74, 74, 16); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = '900 30px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(APP_CONFIG.initials || 'LS', 111, 118); ctx.textAlign = 'left';
-    textStartX = 166;
   }
   ctx.fillStyle = acc; ctx.font = 'bold 40px system-ui, sans-serif';
   ctx.fillText(APP_CONFIG.name.toUpperCase(), textStartX, 108);
@@ -2243,12 +2207,10 @@ function renderBroadcastCanvas(cvs, m, kind){
     });
   }
 
-  // Sponsor & Creator Credit Footer
   ctx.fillStyle='rgba(255,255,255,0.08)'; roundRect(ctx,50,H-130,W-100,82,18); ctx.fill();
   ctx.fillStyle='#94a3b8'; ctx.font='600 20px system-ui, sans-serif';
   const leftTxt = (AD_CONFIG.enabled && AD_CONFIG.mode === 'sponsor' && AD_CONFIG.sponsorName)
-    ? `Sponsor: ${AD_CONFIG.sponsorName}`
-    : APP_CONFIG.tagline;
+    ? `Sponsor: ${AD_CONFIG.sponsorName}` : APP_CONFIG.tagline;
   ctx.fillText(leftTxt.slice(0,36), 84, H-82);
   ctx.textAlign='right'; ctx.fillStyle=acc; ctx.font='bold 21px system-ui, sans-serif';
   ctx.fillText(`${APP_CONFIG.name} · by ${APP_CONFIG.credit}`, W-84, H-82);
@@ -2309,32 +2271,6 @@ function renderCredits(el){
   $('#crBack').onclick = () => go('home');
   if ($('#crLink')) $('#crLink').onclick = () => window.open(cUrl, '_blank', 'noopener');
   $('#crPriv').onclick = openPrivacyModal;
-}
-
-/* ==================== ADS & REVENUE STATUS PAGE ==================== */
-function renderAds(el){
-  const adsenseOk = Ads.isAdSenseReady(AD_CONFIG.adsenseBannerSlot);
-  const bridgeOk = !!(window.AndroidAds && window.AndroidAds.showBanner);
-  el.innerHTML = `
-    <div class="row between" style="margin-bottom:10px"><button class="btn btn-sm btn-ghost" id="adBack">← Home</button><b>Ads &amp; Revenue Setup</b><span></span></div>
-    <div class="card">
-      <div class="sec-title">Current Code Configuration (<span class="code-pill">AD_CONFIG</span>)</div>
-      <div class="switch-row"><span>Ads Enabled</span><b>${AD_CONFIG.enabled?'ON':'OFF'}</b></div>
-      <div class="switch-row"><span>Active Mode</span><span class="pill-badge" style="color:var(--gold)">${esc(AD_CONFIG.mode.toUpperCase())}</span></div>
-      <div class="switch-row"><span>Google AdSense ID</span><b class="muted">${adsenseOk?'Configured ✓':'Not Set Yet'}</b></div>
-      <div class="switch-row"><span>Android AdMob Bridge</span><b class="muted">${bridgeOk?'Connected ✓':'Web Preview Only'}</b></div>
-      <div class="switch-row"><span>Sponsor Name</span><b>${esc(AD_CONFIG.sponsorName || '—')}</b></div>
-    </div>
-    <div class="card">
-      <div class="sec-title">How to Enable Revenue in Code</div>
-      <div class="note" style="margin-bottom:10px">
-        <b>1. Local Sponsors (Instant):</b> Edit <span class="code-pill">sponsorName</span>, <span class="code-pill">sponsorTag</span>, <span class="code-pill">sponsorUrl</span> &amp; <span class="code-pill">sponsorLogoPath</span> inside <span class="code-pill">AD_CONFIG</span>.<br><br>
-        <b>2. Google AdSense (Web):</b> Uncomment the AdSense script inside <span class="code-pill">&lt;head&gt;</span>, paste your <span class="code-pill">ca-pub-...</span> ID, set <span class="code-pill">mode: 'adsense'</span>, and fill <span class="code-pill">adsenseBannerSlot</span> / <span class="code-pill">adsenseHomeSlot</span>.<br><br>
-        <b>3. Samsung Galaxy Store APK (AdMob):</b> Set <span class="code-pill">mode: 'native'</span> and expose <span class="code-pill">window.AndroidAds</span> (<span class="code-pill">showBanner</span>, <span class="code-pill">showInterstitial</span>, <span class="code-pill">showRewarded</span>) from your Android wrapper.
-      </div>
-      <p class="muted">Scoring keypad screens never receive pop-up ads mid-over to avoid accidental clicks and comply better with ad policies.</p>
-    </div>`;
-  $('#adBack').onclick = () => go('home');
 }
 
 /* ==================== SETTINGS, BACKUP & PRIVACY ==================== */
@@ -2424,8 +2360,15 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
 if (!parseDeepLink(location.href)) render();
 })();
 </script>
 </body>
 </html>
+
