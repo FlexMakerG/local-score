@@ -247,6 +247,92 @@ const APP_CONFIG = {
   contactEmail: ''
 };
 
+  let lastDeletedMatch = null; // চাইলে ম্যাচ ফিরিয়ে আনার জন্য
+
+function renderSaved(el){
+  el.innerHTML = `
+    <div class="row between" style="margin-bottom:10px">
+      <button class="btn btn-sm btn-ghost" id="svBack">← Home</button>
+      <b style="font-size:15px">Saved (${state.matches.length})</b>
+      <div class="row" style="gap:6px">
+        ${lastDeletedMatch ? `<button class="btn btn-sm btn-ghost" id="svUndo">↶ Undo</button>` : ''}
+        <button class="btn btn-sm btn-red" id="svClearAll">Clear All</button>
+      </div>
+    </div>
+    <div class="card" id="svList">
+      ${state.matches.length ? state.matches.map(m => {
+        const t1 = getTeam(m, m.teams[0].id), t2 = getTeam(m, m.teams[1].id);
+        const st = m.sport === 'cricket'
+          ? (m.inns && m.inns.length ? m.inns.slice(0,2).map(i => `${getTeam(m,i.battingId).name.slice(0,6)} ${i.runs}/${i.wickets} (${fmtOvers(i.legalBalls)})`).join(' · ') : 'Ready for Toss')
+          : `${m.scoreA||0} - ${m.scoreB||0} (${m.timer ? m.timer.period : '1H'})`;
+        return `
+          <div class="ev-item" style="justify-content:space-between;gap:8px">
+            <div style="min-width:0;flex:1;cursor:pointer" data-open-match="${esc(m.id)}">
+              <div class="row" style="gap:6px">
+                <span>${m.sport==='cricket'?'🏏':'⚽'}</span>
+                <b style="font-size:13px">${esc(t1.name)} vs ${esc(t2.name)}</b>
+                ${m.status==='done'?'<span class="pill-badge" style="font-size:10px">DONE</span>':'<span class="pill-badge pill-live" style="font-size:9px">LIVE</span>'}
+              </div>
+              <div class="muted" style="margin-top:2px">${esc(st)} ${m.result?'· '+esc(m.result):''}</div>
+            </div>
+            <button type="button" class="icon-btn" data-del-match="${esc(m.id)}" title="Delete Match">🗑️</button>
+          </div>`;
+      }).join('') : '<p class="muted" style="text-align:center;padding:20px">কোনো হিস্ট্রি নেই।</p>'}
+    </div>
+  `;
+
+  $('#svBack').onclick = () => go('home');
+
+  if ($('#svUndo')) {
+    $('#svUndo').onclick = () => {
+      if (!lastDeletedMatch) return;
+      state.matches.unshift(lastDeletedMatch);
+      lastDeletedMatch = null;
+      saveState();
+      toast('ম্যাচ ফিরিয়ে আনা হয়েছে');
+      renderSaved(el);
+    };
+  }
+
+  $('#svClearAll').onclick = () => {
+    if (!state.matches.length) return;
+    state.matches = [];
+    state.tournaments = [];
+    lastDeletedMatch = null;
+    if (activeMatchId) activeMatchId = null;
+    saveState();
+    toast('সব হিস্ট্রি ডিলিট হয়ে গেছে');
+    renderSaved(el);
+  };
+
+  // Event Delegation: ডিলিট আর ওপেন আলাদাভাবে ধরবে, কোনো এরর আসবে না
+  $('#svList').onclick = (e) => {
+    const delBtn = e.target.closest('[data-del-match]');
+    if (delBtn) {
+      e.stopPropagation();
+      const id = delBtn.getAttribute('data-del-match');
+      const found = state.matches.find(x => x.id === id);
+      if (found) lastDeletedMatch = JSON.parse(JSON.stringify(found));
+      state.matches = state.matches.filter(x => x.id !== id);
+      if (activeMatchId === id) activeMatchId = null;
+      saveState();
+      toast('ম্যাচ ডিলিট হয়েছে');
+      renderSaved(el);
+      return;
+    }
+
+    const openBox = e.target.closest('[data-open-match]');
+    if (openBox) {
+      const id = openBox.getAttribute('data-open-match');
+      const m = getMatch(id);
+      if (!m) return;
+      if (m.status === 'toss') go('toss', { matchId: m.id, sport: m.sport });
+      else go('live', { matchId: m.id, sport: m.sport, tab: 'score' });
+    }
+  };
+}
+
+
 const AD_CONFIG = {
   enabled: true,
   mode: 'sponsor', // 'sponsor' | 'adsense' | 'native' | 'off'
